@@ -36,7 +36,7 @@ window.SPM_API = (() => {
       }, 500);
       setTimeout(() => clearInterval(poll), 20000);
       window.addEventListener("message", function onReady(event) {
-        if (event.source !== frame?.contentWindow || event.data?.type !== "SPM_BRIDGE_READY") return;
+        if (event.data?.type !== "SPM_BRIDGE_READY") return;
         window.removeEventListener("message", onReady);
         finish();
       });
@@ -45,7 +45,7 @@ window.SPM_API = (() => {
   }
 
   window.addEventListener("message", event => {
-    if (event.source !== frame?.contentWindow || event.data?.type !== "SPM_RESPONSE") return;
+    if (event.data?.type !== "SPM_RESPONSE") return;
     const item = pending.get(event.data.requestId);
     if (!item) return;
     pending.delete(event.data.requestId);
