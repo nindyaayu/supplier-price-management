@@ -15,3 +15,7 @@
 .full-field{grid-column:1/-1}.full-field textarea{height:78px}
 body.modal-open{overflow:hidden}
 @media(max-width:600px){.spm-modal{padding:10px}.spm-modal-card{max-height:94vh;border-radius:12px}.spm-modal-card>header{padding:18px 17px 13px}#spmModalBody{padding:16px 17px 19px}.full-field{grid-column:auto}}
+
+/* TYPOGRAPHY: seluruh teks antarmuka ditampilkan dengan huruf kapital. */
+body, body button, body input, body select, body textarea { text-transform: uppercase; }
+body input::placeholder, body textarea::placeholder { text-transform: uppercase; }
