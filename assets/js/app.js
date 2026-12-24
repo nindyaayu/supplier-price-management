@@ -53,6 +53,7 @@ window.initializeSpmLogin = function () {
           if (profile) profile.innerHTML = '<div class="avatar">' + safe((user.name || user.email || "SP").slice(0,2).toUpperCase()) + '</div><div><b>' + safe(user.name || user.email) + '</b><small>' + safe(user.role || "Pengguna") + '</small></div>';
           const status = document.querySelector(".system-status");
           if (status) status.innerHTML = "<i></i> Terhubung · " + safe(user.email || "");
+          if (typeof loadDashboardSummary === 'function') loadDashboardSummary();
         } catch (error) {
           SPM_API.setToken(null);
           message.textContent = error.message || "Login gagal.";
