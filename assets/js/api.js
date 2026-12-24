@@ -6,17 +6,31 @@ window.SPM_API = (() => {
   let seq = 0;
   const pending = new Map();
   let frame;
+  let pingTimer = null;
 
   function initBridge() {
     frame = document.getElementById("spmBridge");
     if (!frame || !window.SPM_CONFIG.BRIDGE_URL) throw new Error("URL Web App Apps Script belum diatur.");
-    if (!frame.src) frame.src = window.SPM_CONFIG.BRIDGE_URL;
     if (!bridgePromise) {
       bridgePromise = new Promise((resolve, reject) => {
         bridgeResolve = resolve;
-        setTimeout(() => {
-          if (!bridgeReady) reject(new Error("Bridge Apps Script tidak merespons. Periksa URL deployment."));
-        }, 20000);
+        const started = Date.now();
+        const ping = () => {
+          if (bridgeReady) return;
+          if (Date.now() - started > 20000) {
+            reject(new Error("Bridge Apps Script tidak merespons. Periksa deployment dan file Bridge.html."));
+            return;
+          }
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: "SPM_BRIDGE_PING" }, "*");
+          }
+          pingTimer = setTimeout(ping, 500);
+        };
+        frame.addEventListener("load", () => {
+          if (frame.contentWindow) frame.contentWindow.postMessage({ type: "SPM_BRIDGE_PING" }, "*");
+        });
+        if (!frame.src) frame.src = window.SPM_CONFIG.BRIDGE_URL;
+        ping();
       });
     }
     return bridgePromise;
@@ -26,6 +40,7 @@ window.SPM_API = (() => {
     if (!frame || event.source !== frame.contentWindow || !event.data) return;
     if (event.data.type === "SPM_BRIDGE_READY") {
       bridgeReady = true;
+      if (pingTimer) clearTimeout(pingTimer);
       if (bridgeResolve) bridgeResolve();
       return;
     }
