@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101b33">
+  <title>Supplier Price Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">S</div>
+      <div><strong>SHARK<span> / SPM</span></strong><small>PROCUREMENT INTELLIGENCE</small></div>
+    </div>
+    <div class="workspace"><span class="workspace-dot"></span><div><b>PT Shark Globalindo Jaya</b><small>Workspace perusahaan</small></div><span class="chevron">⌄</span></div>
+    <div class="nav-label">WORKSPACE</div>
+    <nav class="navigation">
+      <button class="nav-item active" data-page="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
+      <div class="nav-label nav-gap">DATA MASTER</div>
+      <button class="nav-item" data-page="materials"><span class="nav-icon">◇</span>Master Material</button>
+      <button class="nav-item" data-page="suppliers"><span class="nav-icon">▤</span>Master Supplier</button>
+      <div class="nav-label nav-gap">PENGELOLAAN HARGA</div>
+      <button class="nav-item" data-page="quotes"><span class="nav-icon">⇄</span>Penawaran Harga</button>
+      <button class="nav-item" data-page="compare"><span class="nav-icon">▥</span>Perbandingan Harga</button>
+      <button class="nav-item" data-page="history"><span class="nav-icon">◷</span>Riwayat Harga</button>
+      <div class="nav-label nav-gap">ADMINISTRASI</div>
+      <button class="nav-item" data-page="users"><span class="nav-icon">♙</span>Pengguna</button>
+      <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Pengaturan</button>
+    </nav>
+    <div class="sidebar-bottom"><div class="help-card"><div class="help-icon">?</div><b>Butuh bantuan?</b><p>Hubungi administrator sistem untuk bantuan akses dan penggunaan.</p><a href="mailto:">Hubungi admin <span>↗</span></a></div><div class="side-foot"><span class="online-dot"></span> System operational <span class="version">v1.0.0</span></div></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-menu" id="menuToggle" aria-label="Buka menu">☰</button>
+      <div class="breadcrumbs">Workspace <span>/</span> <b id="crumb">Dashboard</b></div>
+      <div class="top-actions"><div class="system-status"><i></i> Sistem terhubung</div><button class="icon-btn" aria-label="Notifikasi">♧<em></em></button><div class="profile"><div class="avatar">NA</div><div><b>Administrator</b><small>Super Admin</small></div><span>⌄</span></div></div>
+    </header>
+
+    <section class="content">
+      <div class="page-heading">
+        <div><div class="eyebrow">THURSDAY, 24 DECEMBER 2026</div><h1 id="pageTitle">Dashboard</h1><p id="pageSubtitle">Pantau aktivitas pengadaan dan perkembangan harga supplier.</p></div>
+        <div class="heading-actions"><button class="btn btn-light" id="refreshBtn">↻ <span>Refresh data</span></button><button class="btn btn-primary" id="quickAction">＋ <span>Tambah data</span></button></div>
+      </div>
+
+      <div class="notice"><div class="notice-symbol">i</div><div><b>Selamat datang di Supplier Price Management</b><p>Kelola material, supplier, dan penawaran harga dalam satu pusat informasi.</p></div><button class="notice-close" aria-label="Tutup">×</button></div>
+
+      <div class="section-caption"><div><h2>Ringkasan pengadaan</h2><p>Ikhtisar data utama dalam sistem</p></div><div class="period">◷ &nbsp;Periode saat ini</div></div>
+      <div class="metric-grid">
+        <article class="metric-card"><div class="metric-top"><span>Total Material</span><span class="metric-icon blue">◇</span></div><div class="metric-value" id="materialCount">—</div><div class="metric-foot"><span class="muted">Data master material</span></div></article>
+        <article class="metric-card"><div class="metric-top"><span>Supplier Terdaftar</span><span class="metric-icon violet">▤</span></div><div class="metric-value" id="supplierCount">—</div><div class="metric-foot"><span class="muted">Data master supplier</span></div></article>
+        <article class="metric-card"><div class="metric-top"><span>Penawaran Harga</span><span class="metric-icon amber">⇄</span></div><div class="metric-value">—</div><div class="metric-foot"><span class="muted">Belum tersedia</span></div></article>
+        <article class="metric-card"><div class="metric-top"><span>Menunggu Persetujuan</span><span class="metric-icon green">◷</span></div><div class="metric-value">—</div><div class="metric-foot"><span class="muted">Belum tersedia</span></div></article>
+      </div>
+
+      <div class="dashboard-grid">
+        <section class="panel recent-panel"><div class="panel-head"><div><h3>Aktivitas terbaru</h3><p>Aktivitas yang tercatat di sistem</p></div><button class="text-btn" data-page="history">Lihat riwayat →</button></div><div class="empty-state"><div class="empty-art">▤</div><b>Belum ada aktivitas</b><p>Aktivitas pengelolaan material, supplier, dan penawaran akan muncul di sini.</p></div></section>
+        <section class="panel quick-panel"><div class="panel-head"><div><h3>Akses cepat</h3><p>Mulai pekerjaan pengadaan</p></div></div><button class="quick-link" data-page="materials"><span class="quick-symbol blue">◇</span><span><b>Tambah Material</b><small>Daftarkan material baru</small></span><i>→</i></button><button class="quick-link" data-page="suppliers"><span class="quick-symbol violet">▤</span><span><b>Tambah Supplier</b><small>Kelola data pemasok</small></span><i>→</i></button><button class="quick-link" data-page="quotes"><span class="quick-symbol amber">⇄</span><span><b>Input Penawaran</b><small>Catat penawaran harga</small></span><i>→</i></button><button class="quick-link" data-page="compare"><span class="quick-symbol green">▥</span><span><b>Bandingkan Harga</b><small>Analisis harga antar supplier</small></span><i>→</i></button></section>
+      </div>
+      <footer>© 2026 <b>PT Shark Globalindo Jaya</b> <span>Supplier Price Management · Internal business application</span></footer>
+    </section>
+  </main>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
