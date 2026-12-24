@@ -1,70 +1,56 @@
-/* SPM API bridge: GitHub Pages tetap menjadi alamat aplikasi utama. */
+/* SPM API: GitHub Pages berkomunikasi dengan Apps Script melalui JSONP.
+   Tidak memakai iframe/fetch lintas-origin sehingga GitHub Pages tetap menjadi alamat utama. */
 window.SPM_API = (() => {
   let token = null;
-  let frame = null;
-  let ready = false;
-  let readyWaiters = [];
-  let pending = new Map();
-  let nextId = 0;
+  let sequence = 0;
 
-  function announceReady() {
-    ready = true;
-    readyWaiters.splice(0).forEach(resolve => resolve());
-  }
-  function waitReady() {
-    if (ready) return Promise.resolve();
+  function request(action, payload = {}) {
+    if (!token) return Promise.reject(new Error("Silakan login Google terlebih dahulu."));
+    const requestData = JSON.stringify({ idToken: token, action, payload });
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("Bridge Apps Script tidak merespons. Periksa deployment Web App.")), 12000);
-      readyWaiters.push(() => { clearTimeout(timer); resolve(); });
-      if (frame && frame.contentWindow) {
-        try { frame.contentWindow.postMessage({ type: "SPM_BRIDGE_PING" }, "*"); } catch (_) {}
+      const callbackName = "__spm_jsonp_" + Date.now() + "_" + (++sequence);
+      const script = document.createElement("script");
+      let finished = false;
+      const cleanup = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        delete window[callbackName];
+        script.remove();
+      };
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(new Error("Server Apps Script tidak merespons. Periksa URL deployment Web App dan versi deployment."));
+      }, 25000);
+      window[callbackName] = result => {
+        cleanup();
+        if (!result || result.success === false) {
+          reject(new Error(result?.message || "Permintaan ke server gagal."));
+        } else {
+          resolve(result);
+        }
+      };
+      script.onerror = () => {
+        cleanup();
+        reject(new Error("Tidak dapat menghubungi Apps Script. Pastikan deployment Web App aktif dan dapat diakses."));
+      };
+      const base = window.SPM_CONFIG?.BRIDGE_URL || "";
+      if (!base) {
+        cleanup();
+        reject(new Error("URL Web App Apps Script belum diatur."));
+        return;
       }
+      const endpoint = base.replace(/([?&])bridge=1(&|$)/, "$1").replace(/[?&]$/, "");
+      const separator = endpoint.includes("?") ? "&" : "?";
+      script.src = endpoint + separator + "api=1&callback=" + encodeURIComponent(callbackName) +
+        "&request=" + encodeURIComponent(requestData);
+      document.head.appendChild(script);
     });
   }
-  window.addEventListener("message", event => {
-    if (!frame || event.source !== frame.contentWindow || !event.data) return;
-    const msg = event.data;
-    if (msg.type === "SPM_BRIDGE_READY") { announceReady(); return; }
-    if (msg.type !== "SPM_RESPONSE") return;
-    const item = pending.get(msg.requestId);
-    if (!item) return;
-    pending.delete(msg.requestId);
-    if (msg.result && msg.result.success === false) item.reject(new Error(msg.result.message || "Permintaan gagal."));
-    else item.resolve(msg.result);
-  });
-
-  function initBridge() {
-    if (frame) return;
-    frame = document.getElementById("spmBridge");
-    if (!frame) return;
-    frame.addEventListener("load", () => {
-      try { frame.contentWindow.postMessage({ type: "SPM_BRIDGE_PING" }, "*"); } catch (_) {}
-    });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initBridge);
-  else initBridge();
 
   return {
-    configured() { return Boolean(window.SPM_CONFIG && window.SPM_CONFIG.BRIDGE_URL); },
+    configured() { return Boolean(window.SPM_CONFIG?.BRIDGE_URL); },
     setToken(value) { token = value || null; },
-    async request(action, payload = {}) {
-      if (!token) throw new Error("Silakan login Google terlebih dahulu.");
-      initBridge();
-      if (!frame) throw new Error("Frame penghubung belum tersedia di halaman GitHub.");
-      await waitReady();
-      const requestId = "spm-" + (++nextId) + "-" + Date.now();
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => { pending.delete(requestId); reject(new Error("Server Apps Script tidak menjawab permintaan.")); }, 20000);
-        pending.set(requestId, {
-          resolve: value => { clearTimeout(timer); resolve(value); },
-          reject: error => { clearTimeout(timer); reject(error); }
-        });
-        frame.contentWindow.postMessage({
-          type: "SPM_REQUEST",
-          requestId,
-          request: { idToken: token, action, payload }
-        }, "*");
-      });
-    }
+    request
   };
 })();
