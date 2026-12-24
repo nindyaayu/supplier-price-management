@@ -28,46 +28,54 @@ function editMaterial(code){const x=materialRows.find(r=>r.kodeMaterial===code);
 async function toggleMaterial(code){const x=materialRows.find(r=>r.kodeMaterial===code);if(!x)return;const next=x.status==="NONAKTIF"?"AKTIF":"NONAKTIF";if(!confirm((next==="NONAKTIF"?"Arsipkan":"Aktifkan kembali")+" material "+code+"? Data dan riwayatnya tidak akan dihapus."))return;try{await api("setMaterialStatus",{kodeMaterial:code,status:next});await loadMaterials()}catch(e){alert(e.message)}}
 document.querySelectorAll("[data-page]").forEach(n=>n.addEventListener("click",()=>go(n.dataset.page)));$("#menuToggle").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));$(".notice-close").addEventListener("click",()=>$(".notice").remove());$("#quickAction").addEventListener("click",()=>go("materials"));$("#refreshBtn").addEventListener("click",()=>location.reload());$("#exportBtn").addEventListener("click",()=>{const rows=[["Kode","Nama Material","Kategori","Spesifikasi","Merk","Satuan","Status"],...materialRows.map(x=>[x.kodeMaterial,x.namaMaterial,x.kategori,x.spesifikasi,x.merk,x.satuan,x.status])];const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="master-material-spm.csv";a.click();URL.revokeObjectURL(a.href)});$(".system-status").innerHTML="<i></i> "+(SPM_API.configured()?"Endpoint dikonfigurasi":"Frontend siap · backend belum dihubungkan");
 
-/* Google Identity Services login */
-window.initializeSpmLogin = function () {
-  const message = document.getElementById("loginMessage");
-  if (!window.SPM_CONFIG.GOOGLE_CLIENT_ID) {
-    if (message) message.textContent = "Google Client ID belum dikonfigurasi.";
-    return;
-  }
-  const start = () => {
-    if (!window.google || !google.accounts || !google.accounts.id) {
-      setTimeout(start, 250);
-      return;
-    }
+/* Google Identity Services: sesi browser maksimal 50 menit agar refresh tidak meminta login lagi. */
+const SPM_SESSION_KEY = 'spm_session_v1';
+const SPM_SESSION_LIMIT = 50 * 60 * 1000;
+function spmShowApp(user) {
+  document.getElementById('loginGate').style.display = 'none';
+  const profile=document.querySelector('.profile');
+  if(profile)profile.innerHTML='<div class="avatar">'+safe((user.name||user.email||'SP').slice(0,2).toUpperCase())+'</div><div><b>'+safe(user.name||user.email)+'</b><small>'+safe(user.role||'Pengguna')+'</small></div>';
+  const status=document.querySelector('.system-status');
+  if(status)status.innerHTML='<i></i> Terhubung · '+safe(user.email||'');
+  if(typeof loadDashboardSummary==='function')loadDashboardSummary();
+}
+async function spmRestoreSession(){
+  try{
+    const raw=sessionStorage.getItem(SPM_SESSION_KEY);
+    if(!raw)return false;
+    const saved=JSON.parse(raw);
+    if(!saved.token||!saved.expiresAt||Date.now()>saved.expiresAt){sessionStorage.removeItem(SPM_SESSION_KEY);return false;}
+    SPM_API.setToken(saved.token);
+    const result=await SPM_API.request('getSession');
+    spmShowApp(result.data||result);
+    return true;
+  }catch(e){SPM_API.setToken(null);sessionStorage.removeItem(SPM_SESSION_KEY);return false;}
+}
+window.initializeSpmLogin=function(){
+  const message=document.getElementById('loginMessage');
+  const start=async()=>{
+    if(!window.google?.accounts?.id){setTimeout(start,250);return;}
+    if(await spmRestoreSession())return;
+    if(!window.SPM_CONFIG?.GOOGLE_CLIENT_ID){if(message)message.textContent='Google Client ID belum dikonfigurasi.';return;}
     google.accounts.id.initialize({
-      client_id: window.SPM_CONFIG.GOOGLE_CLIENT_ID,
-      callback: async response => {
-        try {
-          message.textContent = "Memeriksa akun...";
+      client_id:window.SPM_CONFIG.GOOGLE_CLIENT_ID,
+      callback:async response=>{
+        try{
+          message.textContent='Memeriksa akun...';
           SPM_API.setToken(response.credential);
-          const session = await SPM_API.request("getSession");
-          const user = session.data || session;
-          document.getElementById("loginGate").style.display = "none";
-          const profile = document.querySelector(".profile");
-          if (profile) profile.innerHTML = '<div class="avatar">' + safe((user.name || user.email || "SP").slice(0,2).toUpperCase()) + '</div><div><b>' + safe(user.name || user.email) + '</b><small>' + safe(user.role || "Pengguna") + '</small></div>';
-          const status = document.querySelector(".system-status");
-          if (status) status.innerHTML = "<i></i> Terhubung · " + safe(user.email || "");
-          if (typeof loadDashboardSummary === 'function') loadDashboardSummary();
-        } catch (error) {
-          SPM_API.setToken(null);
-          message.textContent = error.message || "Login gagal.";
-        }
+          const result=await SPM_API.request('getSession');
+          const user=result.data||result;
+          sessionStorage.setItem(SPM_SESSION_KEY,JSON.stringify({token:response.credential,expiresAt:Date.now()+SPM_SESSION_LIMIT}));
+          spmShowApp(user);
+        }catch(error){SPM_API.setToken(null);sessionStorage.removeItem(SPM_SESSION_KEY);message.textContent=error.message||'Login gagal.';}
       }
     });
-    const button = document.getElementById("googleSignInButton");
-    if (button) google.accounts.id.renderButton(button, { theme: "outline", size: "large", shape: "rectangular", text: "signin_with", width: 280 });
+    const button=document.getElementById('googleSignInButton');
+    if(button)google.accounts.id.renderButton(button,{theme:'outline',size:'large',shape:'rectangular',text:'signin_with',width:280});
   };
   start();
 };
-document.addEventListener("DOMContentLoaded", () => {
-  if (window.initializeSpmLogin) window.initializeSpmLogin();
-});
+document.addEventListener('DOMContentLoaded',()=>window.initializeSpmLogin?.());
 
 
 /* SPM modal master-data experience + supplier module */
@@ -104,6 +112,24 @@ function renderMaterials(){
   $('#clearSearch').addEventListener('click',()=>{$('#materialSearch').value='';filterMaterials()});
   loadMaterials();
 }
+function spmCompressImage(file){
+  return new Promise((resolve,reject)=>{
+    if(!file.type.startsWith('image/'))return reject(new Error('File harus berupa gambar.'));
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error('Foto gagal dibaca.'));
+    reader.onload=()=>{
+      const img=new Image();img.onerror=()=>reject(new Error('Format foto tidak dapat dibuka.'));
+      img.onload=()=>{
+        const scale=Math.min(1,1200/Math.max(img.width,img.height));
+        const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+        canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL('image/jpeg',0.78));
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 function spmMaterialModal(row=null){
   materialEditCode=row?.kodeMaterial||null;
   const isEdit=!!row;
@@ -115,6 +141,7 @@ function spmMaterialModal(row=null){
     <div class="field"><label>Spesifikasi</label><input name="spesifikasi" maxlength="250" value="${safe(row?.spesifikasi)}" placeholder="Contoh: 180 GSM, lebar 150 cm"></div>
     <div class="field"><label>Merk</label><input name="merk" maxlength="100" value="${safe(row?.merk)}" placeholder="Nama merk (jika ada)"></div>
     <div class="field"><label>Satuan <em>*</em></label><input name="satuan" required maxlength="30" value="${safe(row?.satuan)}" placeholder="Meter, pcs, kg, roll"></div>
+    <div class="field full-field"><label>Foto material</label><input type="file" id="materialPhoto" accept="image/*"><small class="sub">Format gambar. Foto akan diperkecil otomatis sebelum diunggah.</small><div id="materialPhotoPreview"></div></div>
     </div><div id="materialFormMessage"></div><div class="form-footer"><button type="button" class="btn btn-light" data-close-modal>Batal</button><button type="submit" class="btn btn-primary" id="saveMaterial">${isEdit?'Simpan perubahan':'Simpan material'}</button></div></form>`);
   $('#materialForm').addEventListener('submit',saveMaterial);
   $('#materialForm [data-close-modal]').addEventListener('click',spmModalClose);
@@ -122,8 +149,11 @@ function spmMaterialModal(row=null){
 function editMaterial(code){const x=materialRows.find(r=>r.kodeMaterial===code);if(x)spmMaterialModal(x)}
 async function saveMaterial(ev){
   ev.preventDefault();const form=ev.currentTarget;const payload=Object.fromEntries(new FormData(form).entries());payload.kodeMaterial=materialEditCode;
-  const btn=$('#saveMaterial');btn.disabled=true;btn.textContent='Menyimpan...';
-  try{await api('saveMaterial',payload);spmModalMessage('materialFormMessage','Data material berhasil disimpan.','success');await loadMaterials();setTimeout(spmModalClose,650)}
+  const photo=$('#materialPhoto')?.files?.[0];
+  const btn=$('#saveMaterial');btn.disabled=true;btn.textContent='Menyiapkan...';
+  try{
+    if(photo)payload.foto=await spmCompressImage(photo);
+    btn.textContent='Menyimpan...';await api('saveMaterial',payload);spmModalMessage('materialFormMessage','Data material berhasil disimpan.','success');await loadMaterials();setTimeout(spmModalClose,650)}
   catch(e){spmModalMessage('materialFormMessage',e.message)}
   finally{btn.disabled=false;btn.textContent=materialEditCode?'Simpan perubahan':'Simpan material'}
 }
