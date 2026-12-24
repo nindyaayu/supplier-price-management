@@ -18,38 +18,42 @@ window.SPM_API = (() => {
         const ping = () => {
           if (bridgeReady) return;
           if (Date.now() - started > 20000) {
-            reject(new Error("Bridge Apps Script tidak merespons. Periksa deployment dan file Bridge.html."));
+            bridgePromise = null;
+            reject(new Error("Bridge Apps Script tidak merespons. Periksa komunikasi iframe."));
             return;
           }
-          if (frame.contentWindow) {
+          try {
             frame.contentWindow.postMessage({ type: "SPM_BRIDGE_PING" }, "*");
-          }
+          } catch (_) {}
           pingTimer = setTimeout(ping, 500);
         };
-        frame.addEventListener("load", () => {
-          if (frame.contentWindow) frame.contentWindow.postMessage({ type: "SPM_BRIDGE_PING" }, "*");
-        });
         if (!frame.src) frame.src = window.SPM_CONFIG.BRIDGE_URL;
+        frame.addEventListener("load", () => {
+          try { frame.contentWindow.postMessage({ type: "SPM_BRIDGE_PING" }, "*"); } catch (_) {}
+        });
         ping();
       });
     }
     return bridgePromise;
   }
 
+  // Apps Script HtmlService can wrap the served page in a sandbox frame.
+  // Do not require event.source to equal the outer iframe WindowProxy.
   window.addEventListener("message", event => {
-    if (!frame || event.source !== frame.contentWindow || !event.data) return;
-    if (event.data.type === "SPM_BRIDGE_READY") {
+    const data = event.data;
+    if (!data || typeof data !== "object") return;
+    if (data.type === "SPM_BRIDGE_READY") {
       bridgeReady = true;
       if (pingTimer) clearTimeout(pingTimer);
       if (bridgeResolve) bridgeResolve();
       return;
     }
-    if (event.data.type === "SPM_RESPONSE") {
-      const item = pending.get(event.data.requestId);
+    if (data.type === "SPM_RESPONSE" && data.requestId) {
+      const item = pending.get(data.requestId);
       if (!item) return;
       clearTimeout(item.timer);
-      pending.delete(event.data.requestId);
-      item.resolve(event.data.result);
+      pending.delete(data.requestId);
+      item.resolve(data.result);
     }
   });
 
