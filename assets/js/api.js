@@ -1,20 +1,32 @@
 window.SPM_API = (() => {
   let token = null;
   let bridgeReady = false;
+  let bridgePromise = null;
+  let bridgeResolve = null;
   let seq = 0;
   const pending = new Map();
   let frame;
 
   function initBridge() {
     frame = document.getElementById("spmBridge");
-    if (!frame || !window.SPM_CONFIG.BRIDGE_URL) return;
-    frame.src = window.SPM_CONFIG.BRIDGE_URL;
+    if (!frame || !window.SPM_CONFIG.BRIDGE_URL) throw new Error("URL Web App Apps Script belum diatur.");
+    if (!frame.src) frame.src = window.SPM_CONFIG.BRIDGE_URL;
+    if (!bridgePromise) {
+      bridgePromise = new Promise((resolve, reject) => {
+        bridgeResolve = resolve;
+        setTimeout(() => {
+          if (!bridgeReady) reject(new Error("Bridge Apps Script tidak merespons. Periksa URL deployment."));
+        }, 20000);
+      });
+    }
+    return bridgePromise;
   }
 
   window.addEventListener("message", event => {
     if (!frame || event.source !== frame.contentWindow || !event.data) return;
     if (event.data.type === "SPM_BRIDGE_READY") {
       bridgeReady = true;
+      if (bridgeResolve) bridgeResolve();
       return;
     }
     if (event.data.type === "SPM_RESPONSE") {
@@ -32,8 +44,7 @@ window.SPM_API = (() => {
     async request(action, payload = {}) {
       if (!this.configured()) throw new Error("URL Web App Apps Script belum dikonfigurasi.");
       if (!token) throw new Error("Silakan login Google terlebih dahulu.");
-      if (!frame) initBridge();
-      if (!frame || !frame.contentWindow) throw new Error("Bridge Apps Script belum siap.");
+      await initBridge();
       const requestId = "spm-" + (++seq);
       const result = new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
