@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body>
+<script>
+(function () {
+  const allowedOrigin = 'https://nindyaayu.github.io';
+  window.addEventListener('message', function (event) {
+    if (event.origin !== allowedOrigin || !event.data || event.data.type !== 'SPM_REQUEST') return;
+    const msg = event.data;
+    google.script.run
+      .withSuccessHandler(function (result) {
+        window.parent.postMessage({ type: 'SPM_RESPONSE', requestId: msg.requestId, result: result }, allowedOrigin);
+      })
+      .withFailureHandler(function (error) {
+        window.parent.postMessage({ type: 'SPM_RESPONSE', requestId: msg.requestId, result: { success: false, message: error.message || String(error) } }, allowedOrigin);
+      })
+      .spmHandleRequest(msg.request);
+  });
+  window.parent.postMessage({ type: 'SPM_BRIDGE_READY' }, allowedOrigin);
+})();
+</script>
+</body>
+</html>
