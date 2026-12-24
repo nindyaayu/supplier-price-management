@@ -1,10 +1,4 @@
-function doGet(e) {
-  if (e && e.parameter && e.parameter.bridge === '1') {
-    return HtmlService.createHtmlOutputFromFile('Bridge')
-      .setTitle('SPM Secure Bridge')
-      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-  }
-
+function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Supplier Price Management')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
