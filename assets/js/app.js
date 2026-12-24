@@ -53,30 +53,40 @@ async function spmRestoreSession(){
 }
 window.initializeSpmLogin=function(){
   const message=document.getElementById('loginMessage');
-  const start=async()=>{
-    if(!window.google?.accounts?.id){setTimeout(start,250);return;}
-    if(await spmRestoreSession())return;
-    if(!window.SPM_CONFIG?.GOOGLE_CLIENT_ID){if(message)message.textContent='Google Client ID belum dikonfigurasi.';return;}
+  let initialized=false;
+  const startLogin=()=>{
+    if(initialized)return;
+    if(!window.google?.accounts?.id){setTimeout(startLogin,250);return;}
+    if(!window.SPM_CONFIG?.GOOGLE_CLIENT_ID){
+      if(message)message.textContent='Google Client ID belum dikonfigurasi.';
+      return;
+    }
+    initialized=true;
     google.accounts.id.initialize({
       client_id:window.SPM_CONFIG.GOOGLE_CLIENT_ID,
       callback:async response=>{
         try{
-          message.textContent='Memeriksa akun...';
+          if(message)message.textContent='Memeriksa akun...';
           SPM_API.setToken(response.credential);
           const result=await SPM_API.request('getSession');
           const user=result.data||result;
           sessionStorage.setItem(SPM_SESSION_KEY,JSON.stringify({token:response.credential,expiresAt:Date.now()+SPM_SESSION_LIMIT}));
           spmShowApp(user);
-        }catch(error){SPM_API.setToken(null);sessionStorage.removeItem(SPM_SESSION_KEY);message.textContent=error.message||'Login gagal.';}
+        }catch(error){
+          SPM_API.setToken(null);
+          sessionStorage.removeItem(SPM_SESSION_KEY);
+          if(message)message.textContent=error.message||'Login gagal.';
+        }
       }
     });
     const button=document.getElementById('googleSignInButton');
     if(button)google.accounts.id.renderButton(button,{theme:'outline',size:'large',shape:'rectangular',text:'signin_with',width:280});
+    // Restore session only after the sign-in button is visible.
+    spmRestoreSession();
   };
-  start();
+  startLogin();
 };
 document.addEventListener('DOMContentLoaded',()=>window.initializeSpmLogin?.());
-
 
 /* SPM modal master-data experience + supplier module */
 function spmModalOpen(title, body) {
