@@ -5,8 +5,11 @@
 <script>
 (function () {
   const allowedOrigin = 'https://nindyaayu.github.io';
+  function sendToApp(message) {
+    window.top.postMessage(message, allowedOrigin);
+  }
   function sendReady() {
-    window.parent.postMessage({ type: 'SPM_BRIDGE_READY' }, allowedOrigin);
+    sendToApp({ type: 'SPM_BRIDGE_READY' });
   }
   window.addEventListener('message', function (event) {
     if (event.origin !== allowedOrigin || !event.data) return;
@@ -18,10 +21,10 @@
     const msg = event.data;
     google.script.run
       .withSuccessHandler(function (result) {
-        window.parent.postMessage({ type: 'SPM_RESPONSE', requestId: msg.requestId, result: result }, allowedOrigin);
+        sendToApp({ type: 'SPM_RESPONSE', requestId: msg.requestId, result: result });
       })
       .withFailureHandler(function (error) {
-        window.parent.postMessage({ type: 'SPM_RESPONSE', requestId: msg.requestId, result: { success: false, message: error.message || String(error) } }, allowedOrigin);
+        sendToApp({ type: 'SPM_RESPONSE', requestId: msg.requestId, result: { success: false, message: error.message || String(error) } });
       })
       .spmHandleRequest(msg.request);
   });
