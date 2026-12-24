@@ -41,7 +41,8 @@ function spmHandleRequest(request) {
         kategori: String(payload.kategori || '').trim(),
         spesifikasi: String(payload.spesifikasi || '').trim(),
         merk: String(payload.merk || '').trim(),
-        satuan: String(payload.satuan || '').trim()
+        satuan: String(payload.satuan || '').trim(),
+        foto: String(payload.foto || '')
       };
       if (!input.nama) throw new Error('Nama material wajib diisi.');
       if (payload.kodeMaterial) {
