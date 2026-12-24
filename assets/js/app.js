@@ -190,3 +190,10 @@ function go(p){
 async function loadDashboardSummary(){
   try{const d=await api('dashboardData');$('#totalMaterial').textContent=d.materials??'—';$('#totalSupplier').textContent=d.suppliers??'—';$('#totalQuotes').textContent=d.quotes??'—';$('#pendingQuotes').textContent=d.pending??'—'}catch(e){console.warn('Dashboard summary:',e.message)}
 }
+
+/* Quick action follows the active master-data page. */
+$('#quickAction').addEventListener('click',function(e){
+  e.stopImmediatePropagation();
+  const active=document.querySelector('.nav-item.active')?.dataset.page;
+  if(active==='suppliers')spmSupplierModal();else{if(!$('#moduleView').hidden&&active==='materials')spmMaterialModal();else go('materials'),spmMaterialModal()}
+},true);
