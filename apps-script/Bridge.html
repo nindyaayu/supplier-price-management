@@ -5,8 +5,16 @@
 <script>
 (function () {
   const allowedOrigin = 'https://nindyaayu.github.io';
+  function sendReady() {
+    window.parent.postMessage({ type: 'SPM_BRIDGE_READY' }, allowedOrigin);
+  }
   window.addEventListener('message', function (event) {
-    if (event.origin !== allowedOrigin || !event.data || event.data.type !== 'SPM_REQUEST') return;
+    if (event.origin !== allowedOrigin || !event.data) return;
+    if (event.data.type === 'SPM_BRIDGE_PING') {
+      sendReady();
+      return;
+    }
+    if (event.data.type !== 'SPM_REQUEST') return;
     const msg = event.data;
     google.script.run
       .withSuccessHandler(function (result) {
@@ -17,7 +25,7 @@
       })
       .spmHandleRequest(msg.request);
   });
-  window.parent.postMessage({ type: 'SPM_BRIDGE_READY' }, allowedOrigin);
+  sendReady();
 })();
 </script>
 </body>
