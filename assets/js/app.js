@@ -27,3 +27,43 @@ function resetMaterialForm(clear=true){$("#materialForm")?.reset();materialEditC
 function editMaterial(code){const x=materialRows.find(r=>r.kodeMaterial===code);if(!x)return;materialEditCode=code;const f=$("#materialForm");for(const k of ["namaMaterial","kategori","spesifikasi","merk","satuan"])f.elements[k].value=x[k]||"";$("#materialFormTitle").textContent="Ubah material · "+code;$("#saveMaterial").textContent="Simpan perubahan";$("#materialFormMessage").innerHTML="";$("#materialFormPanel").scrollIntoView({behavior:"smooth",block:"start"})}
 async function toggleMaterial(code){const x=materialRows.find(r=>r.kodeMaterial===code);if(!x)return;const next=x.status==="NONAKTIF"?"AKTIF":"NONAKTIF";if(!confirm((next==="NONAKTIF"?"Arsipkan":"Aktifkan kembali")+" material "+code+"? Data dan riwayatnya tidak akan dihapus."))return;try{await api("setMaterialStatus",{kodeMaterial:code,status:next});await loadMaterials()}catch(e){alert(e.message)}}
 document.querySelectorAll("[data-page]").forEach(n=>n.addEventListener("click",()=>go(n.dataset.page)));$("#menuToggle").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));$(".notice-close").addEventListener("click",()=>$(".notice").remove());$("#quickAction").addEventListener("click",()=>go("materials"));$("#refreshBtn").addEventListener("click",()=>location.reload());$("#exportBtn").addEventListener("click",()=>{const rows=[["Kode","Nama Material","Kategori","Spesifikasi","Merk","Satuan","Status"],...materialRows.map(x=>[x.kodeMaterial,x.namaMaterial,x.kategori,x.spesifikasi,x.merk,x.satuan,x.status])];const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="master-material-spm.csv";a.click();URL.revokeObjectURL(a.href)});$(".system-status").innerHTML="<i></i> "+(SPM_API.configured()?"Endpoint dikonfigurasi":"Frontend siap · backend belum dihubungkan");
+
+/* Google Identity Services login */
+window.initializeSpmLogin = function () {
+  const message = document.getElementById("loginMessage");
+  if (!window.SPM_CONFIG.GOOGLE_CLIENT_ID) {
+    if (message) message.textContent = "Google Client ID belum dikonfigurasi.";
+    return;
+  }
+  const start = () => {
+    if (!window.google || !google.accounts || !google.accounts.id) {
+      setTimeout(start, 250);
+      return;
+    }
+    google.accounts.id.initialize({
+      client_id: window.SPM_CONFIG.GOOGLE_CLIENT_ID,
+      callback: async response => {
+        try {
+          message.textContent = "Memeriksa akun...";
+          SPM_API.setToken(response.credential);
+          const session = await SPM_API.request("getSession");
+          const user = session.data || session;
+          document.getElementById("loginGate").style.display = "none";
+          const profile = document.querySelector(".profile");
+          if (profile) profile.innerHTML = '<div class="avatar">' + safe((user.name || user.email || "SP").slice(0,2).toUpperCase()) + '</div><div><b>' + safe(user.name || user.email) + '</b><small>' + safe(user.role || "Pengguna") + '</small></div>';
+          const status = document.querySelector(".system-status");
+          if (status) status.innerHTML = "<i></i> Terhubung · " + safe(user.email || "");
+        } catch (error) {
+          SPM_API.setToken(null);
+          message.textContent = error.message || "Login gagal.";
+        }
+      }
+    });
+    const button = document.getElementById("googleSignInButton");
+    if (button) google.accounts.id.renderButton(button, { theme: "outline", size: "large", shape: "rectangular", text: "signin_with", width: 280 });
+  };
+  start();
+};
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.initializeSpmLogin) window.initializeSpmLogin();
+});
