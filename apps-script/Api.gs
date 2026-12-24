@@ -22,8 +22,8 @@ function spmHandleRequest(request) {
       }};
     }
 
-    const readActions = ['listMaterials'];
-    const writeActions = ['saveMaterial', 'setMaterialStatus'];
+    const readActions = ['listMaterials','listSuppliers','dashboardData'];
+    const writeActions = ['saveMaterial','setMaterialStatus','saveSupplier','setSupplierStatus'];
 
     if (readActions.includes(action) && !['SUPER_ADMIN','ADMIN_PURCHASING','STAFF_PURCHASING','VIEWER'].includes(user.role)) {
       throw new Error('Role tidak memiliki akses membaca.');
@@ -56,6 +56,34 @@ function spmHandleRequest(request) {
       } else {
         data = tambahMaterial(input);
       }
+    } else if (action === 'listSuppliers') {
+      data = daftarSupplier().map(spmSupplierToClient_);
+    } else if (action === 'saveSupplier') {
+      const input = {
+        nama: String(payload.namaSupplier || '').trim(),
+        pic: String(payload.pic || '').trim(),
+        noHp: String(payload.noHp || '').trim(),
+        whatsapp: String(payload.whatsapp || '').trim(),
+        email: String(payload.email || '').trim(),
+        alamat: String(payload.alamat || '').trim(),
+        keterangan: String(payload.keterangan || '').trim()
+      };
+      if (!input.nama) throw new Error('Nama supplier wajib diisi.');
+      if (payload.kodeSupplier) {
+        ubahSupplier(payload.kodeSupplier, {
+          NAMA_SUPPLIER: input.nama, PIC: input.pic, NO_HP: input.noHp,
+          WHATSAPP: input.whatsapp, EMAIL: input.email, ALAMAT: input.alamat,
+          KETERANGAN: input.keterangan
+        });
+        data = { kodeSupplier: payload.kodeSupplier, message: 'Supplier diperbarui.' };
+      } else data = tambahSupplier(input);
+    } else if (action === 'setSupplierStatus') {
+      if (!payload.kodeSupplier || !['AKTIF','NONAKTIF'].includes(payload.status)) throw new Error('Data status supplier tidak valid.');
+      data = updateRecordById_('MASTER_SUPPLIER','KODE_SUPPLIER',payload.kodeSupplier,{STATUS:payload.status});
+    } else if (action === 'dashboardData') {
+      data = { materials: daftarMaterial().length, suppliers: daftarSupplier().length,
+        quotes: getRecords_('PENAWARAN_HARGA').length,
+        pending: getRecords_('PENAWARAN_HARGA').filter(r => String(r.STATUS||'').toUpperCase()==='MENUNGGU').length };
     } else if (action === 'setMaterialStatus') {
       if (!payload.kodeMaterial || !['AKTIF','NONAKTIF'].includes(payload.status)) {
         throw new Error('Data status material tidak valid.');
@@ -110,5 +138,20 @@ function spmMaterialToClient_(row) {
     satuan: row.SATUAN || '',
     status: row.STATUS || 'AKTIF',
     fotoUrl: row.FOTO_URL || ''
+  };
+}
+
+
+function spmSupplierToClient_(row) {
+  return {
+    kodeSupplier: row.KODE_SUPPLIER || '',
+    namaSupplier: row.NAMA_SUPPLIER || '',
+    pic: row.PIC || '',
+    noHp: row.NO_HP || row.NO_TELP || '',
+    whatsapp: row.WHATSAPP || '',
+    email: row.EMAIL || '',
+    alamat: row.ALAMAT || '',
+    keterangan: row.KETERANGAN || '',
+    status: row.STATUS || 'AKTIF'
   };
 }
